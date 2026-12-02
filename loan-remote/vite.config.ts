@@ -9,7 +9,12 @@ export default defineConfig({
       name: "loan_remote",
       filename: "remoteEntry.js",
       exposes: { "./Loan": "./src/Loan.tsx" },
-      shared: ["react", "react-dom", "@lendistry/openfeature"],
+      // The remote requires the versions supplied by the host.
+      shared: {
+        react: { singleton: true, requiredVersion: "19.3.1" },
+        "react-dom": { singleton: true, requiredVersion: "19.3.1" },
+        "@lendistry/openfeature": { singleton: true, requiredVersion: "0.1.4" },
+      },
     }),
   ],
   server: { host: "0.0.0.0", port: 3002, strictPort: true },

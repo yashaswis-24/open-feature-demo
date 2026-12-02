@@ -1,81 +1,81 @@
 # Lendistry OpenFeature – React Microfrontend Demo
 
-This repository demonstrates the existing `@lendistry/openfeature` SDK in a Vite + React Module Federation setup. It contains one host and two remotes. The SDK itself is not copied into this repository; the applications consume the approved `0.1.4` npm tarball.
+This repository demonstrates the separately maintained `@lendistry/openfeature` SDK in a Vite + React Module Federation application. It contains one host and two remotes. The SDK source is maintained in a different repository; this demo consumes the approved `0.1.4` package tarball.
 
 ## Applications and ports
 
 | Application | Port | Role |
 |---|---:|---|
-| Mock feature-flag API | 9099 | Local API used by `useFeatureFlagApi` |
-| Host | 3000 | Initializes the SDK and loads remotes |
-| Dashboard remote | 3001 | Demonstrates flags and conditional UI |
-| Loan remote | 3002 | Demonstrates a loan flag and API evaluation |
+| Mock feature-flag API | 9099 | Local API for `fetchFlags: true` and `useFeatureFlagApi()` |
+| Host | 3000 | Initializes the SDK and loads the remotes |
+| Dashboard remote | 3001 | Demonstrates OpenFeature hooks and the `FeatureFlag` component |
+| Loan remote | 3002 | Demonstrates feature evaluation and an individual API evaluation |
+
+## SDK scenarios demonstrated
+
+1. Initialize with static flags using `fetchFlags: false`, including a `false` flag value.
+2. Initialize with static flags using `fetchFlags: false`, including a `true` flag value. These use separate OpenFeature domains.
+3. Initialize from the backend using `fetchFlags: true`. The SDK calls `evaluate-all`, registers the returned values in its in-memory provider, and the host evaluates those values through OpenFeature hooks.
+4. Register a consumer-supplied custom OpenFeature provider.
+5. Evaluate flags using the SDK's query hook `useFlag()` and typed hook `useBooleanFlagValue()`.
+6. Conditionally render content in the Dashboard using the SDK's `FeatureFlag` component.
+7. Call `useFeatureFlagApi()` in the Loan remote to make an individual Axios request. This is separate from provider initialization and does not update the in-memory provider.
 
 ## Prerequisites
 
 - Node.js 22 or newer and npm
-- The `lendistry-openfeature-0.1.4.tgz` package from the separate SDK repository
+- The `lendistry-openfeature-0.1.4.tgz` file from the separate SDK repository
 
-## 1. Add the SDK tarball
+## Setup
 
-From the root of this cloned repository:
+From the root of this repository, copy the SDK tarball into `packages/`:
 
 ```bash
 mkdir -p packages
 cp ~/Documents/open-feature-flag-sdk-source/src/sdk/lendistry-openfeature-0.1.4.tgz packages/
 ```
 
-The file must be named exactly `lendistry-openfeature-0.1.4.tgz`.
+The filename must be exactly `lendistry-openfeature-0.1.4.tgz`.
 
-## 2. Install dependencies
+Install the workspace dependencies:
 
 ```bash
 npm install
 ```
 
-## 3. Start the mock API
+## Start the demo
 
-Terminal 1:
+Use separate Terminal tabs and keep all servers running.
+
+### Terminal 1 – Mock API
 
 ```bash
 npm run dev:api
 ```
 
-The mock API listens on `http://localhost:9099`. Default local key: `dev-api-key`.
+The server listens on `http://localhost:9099`. Its local demo key is `dev-api-key`.
 
-## 4. Build the remotes
-
-Terminal 2 (run once after install, and again after changing remote code):
+### Terminal 2 – Build remotes
 
 ```bash
 npm run build:remotes
 ```
 
-The remotes are served as built federation bundles. Keep their preview servers running while the host is open.
+Build the remotes again after changing their source code.
 
-## 5. Start the dashboard remote
-
-Terminal 3:
+### Terminal 3 – Dashboard remote
 
 ```bash
 npm run serve:dashboard
 ```
 
-It serves the built remote on `http://localhost:3001`.
-
-## 6. Start the loan remote
-
-Terminal 4:
+### Terminal 4 – Loan remote
 
 ```bash
 npm run serve:loan
 ```
 
-It serves the built remote on `http://localhost:3002`.
-
-## 7. Start the host
-
-Terminal 5:
+### Terminal 5 – Host
 
 ```bash
 npm run dev:host
@@ -83,24 +83,39 @@ npm run dev:host
 
 Open `http://localhost:3000`.
 
-## What to demonstrate
+## API configuration
 
-- The host initializes the SDK once for the `lendistry-demo` domain using `initializeFeatureFlags` and static initial values.
-- The host wraps the application in `FeatureFlagProvider`.
-- Dashboard and Loan are separately built and loaded by the host through Module Federation.
-- The remotes consume the same shared React, React DOM, and `@lendistry/openfeature` instances.
-- The Dashboard uses OpenFeature hooks and the `FeatureFlag` component to conditionally render UI.
-- The Loan remote uses `useFeatureFlagApi` to make an individual Axios request to the mock API.
+The demo defaults to these local values:
+
+- Base URL: `http://localhost:9099`
+- API key: `dev-api-key`
+- Subject ID: `microfrontend-demo-user`
+
+For a different local environment, set these variables in `host-app/.env`:
+
+```dotenv
+VITE_FEATURE_FLAG_API_BASE_URL=http://localhost:9099
+VITE_FEATURE_FLAG_API_KEY=dev-api-key
+VITE_FEATURE_FLAG_SUBJECT_ID=microfrontend-demo-user
+```
+
+Do not put production API keys or real customer data in this demo repository.
 
 ## Mock API contract
 
+- `GET /health`
 - `POST /v1/flags/evaluate-all` → `{ "values": { ... } }`
 - `POST /v1/flags/:flagKey/evaluate` → `{ "value": true | false | ... }`
 - Authentication header: `X-API-Key: dev-api-key`
-- The mock server maps `dev-api-key` to namespace `ns-dev`; `other-api-key` maps to `ns-other`.
+- The default key maps to namespace `ns-dev`; `other-api-key` maps to `ns-other`.
 
-## Notes
+The mock server is for local demonstration only, not a production service.
 
-- The API key is a local mock key only. Never put production secrets in this repository.
-- The mock server returns demo values and is not a production service.
-- If you change an exposed remote, rebuild remotes with `npm run build:remotes` and restart the preview server.
+## Module Federation
+
+- The host loads `dashboard_remote` from port 3001 and `loan_remote` from port 3002.
+- React, React DOM, and `@lendistry/openfeature` are shared with the same declared versions.
+- The host owns initialization and supplies a domain-scoped OpenFeature provider.
+- The remotes consume the shared SDK and client context.
+
+If a Vite/Federation dependency-resolution error appears, confirm that the local tarball is installed and that all three Vite configs declare the shared versions consistently.

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from "react";
 import { initializeFeatureFlags, useBooleanFlagValue } from "@lendistry/openfeature";
 import { FEATURE_FLAG_DOMAIN } from "./config";
+import InitializationScenarios from "./InitializationScenarios";
 
 const Dashboard = lazy(() => import("dashboard_remote/Dashboard"));
 const Loan = lazy(() => import("loan_remote/Loan"));
@@ -53,6 +54,8 @@ export default function App() {
         <div className="flag-row"><FlagStatus flagKey="enable-payment" label="enable-payment" /><button disabled={updating} onClick={() => updateFlag("enable-payment")}>Toggle payment</button></div>
         <div className="flag-row"><FlagStatus flagKey="loan-application-flow-v2" label="loan-application-flow-v2" /><button disabled={updating} onClick={() => updateFlag("loan-application-flow-v2")}>Toggle loan flow</button></div>
       </section>
+
+      <InitializationScenarios />
 
       <section className="remote-grid">
         <article className="remote-card">

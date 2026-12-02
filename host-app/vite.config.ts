@@ -11,7 +11,13 @@ export default defineConfig({
         dashboard_remote: "http://localhost:3001/assets/remoteEntry.js",
         loan_remote: "http://localhost:3002/assets/remoteEntry.js",
       },
-      shared: ["react", "react-dom", "@lendistry/openfeature"],
+      // Set host-provided versions explicitly. This avoids asking Node/Vite
+      // to resolve @lendistry/openfeature/package.json through its exports map.
+      shared: {
+        react: { singleton: true, version: "19.3.1" },
+        "react-dom": { singleton: true, version: "19.3.1" },
+        "@lendistry/openfeature": { singleton: true, version: "0.1.4" },
+      },
     }),
   ],
   server: { host: "0.0.0.0", port: 3000, strictPort: true },
